@@ -1,0 +1,364 @@
+package io.github.rmayen.lockbox.ui;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.rmayen.lockbox.FakeClipboard;
+import io.github.rmayen.lockbox.TestClock;
+import io.github.rmayen.lockbox.crypto.KdfSettings;
+import io.github.rmayen.lockbox.vault.Entry;
+import io.github.rmayen.lockbox.vault.Vault;
+import io.github.rmayen.lockbox.vault.VaultSession;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.BooleanSupplier;
+import javafx.scene.Node;
+import javafx.scene.control.Labeled;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.testfx.framework.junit5.ApplicationTest;
+import org.testfx.util.WaitForAsyncUtils;
+
+/** Drives the real screens with a simulated mouse and keyboard. No window appears: see the pom. */
+class MainWindowTest extends ApplicationTest {
+
+    private static final String PASSWORD = "correct horse battery";
+    private static final KdfSettings CHEAP = new KdfSettings(KdfSettings.MIN_MEMORY_KIB, 1, 1);
+
+    @TempDir
+    static Path folder;
+
+    private final Path path = folder.resolve(UUID.randomUUID() + ".lockbox");
+    private final TestClock clock = new TestClock();
+    private final FakeClipboard clipboard = new FakeClipboard();
+    private Stage stage;
+    private MainWindow window;
+
+    @Override
+    public void start(Stage stage) {
+        this.stage = stage;
+        window = new MainWindow(stage, clipboard, clock, CHEAP, path);
+        window.show();
+    }
+
+    @AfterEach
+    void closeWindow() {
+        interact(() -> window.close());
+    }
+
+    // Helpers
+
+    private void waitUntil(BooleanSupplier condition) {
+        try {
+            WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS,
+                    () -> WaitForAsyncUtils.asyncFx(condition::getAsBoolean).get());
+        } catch (TimeoutException e) {
+            throw new AssertionError("The interface did not reach the expected state", e);
+        }
+        WaitForAsyncUtils.waitForFxEvents();
+    }
+
+    private boolean visible(String id) {
+        return lookup(id).tryQuery().filter(node -> {
+            for (Node n = node; n != null; n = n.getParent()) {
+                if (!n.isVisible()) {
+                    return false;
+                }
+            }
+            return true;
+        }).isPresent();
+    }
+
+    private String text(String id) {
+        Node node = lookup(id).query();
+        return node instanceof TextInputControl input ? input.getText() : ((Labeled) node).getText();
+    }
+
+    private void type(String id, String value) {
+        clickOn(id);
+        interact(() -> ((TextInputControl) lookup(id).query()).clear());
+        write(value);
+    }
+
+    private int listSize() {
+        return lookup("#entryList").queryAs(ListView.class).getItems().size();
+    }
+
+    private void waitForStatus(String status) {
+        waitUntil(() -> visible("#statusLabel") && text("#statusLabel").equals(status));
+    }
+
+    private void createVault() {
+        type("#passwordField", PASSWORD);
+        type("#repeatField", PASSWORD);
+        clickOn("#submitButton");
+        waitUntil(() -> visible("#entryList"));
+    }
+
+    private void unlock() {
+        type("#passwordField", PASSWORD);
+        clickOn("#submitButton");
+        waitUntil(() -> visible("#entryList"));
+    }
+
+    private void addEntry(String title, String username, String password) {
+        clickOn("#newButton");
+        type("#titleField", title);
+        type("#usernameField", username);
+        type("#hiddenPassword", password);
+        clickOn("#saveButton");
+        waitForStatus("Saved.");
+    }
+
+    private Vault onDisk() throws IOException {
+        try (VaultSession session = VaultSession.open(path, PASSWORD.toCharArray())) {
+            return session.vault();
+        }
+    }
+
+    // Tests
+
+    @Test
+    void createAddSearchEditDeleteLockAndReopen() throws Exception {
+        createVault();
+        addEntry("Mail", "sam@example.com", "first-password");
+        addEntry("Bank", "sam", "second-password");
+        assertEquals(2, listSize());
+        assertEquals("Bank", text("#titleLabel"));
+
+        type("#searchField", "mail");
+        assertEquals(1, listSize());
+        clickOn("sam@example.com");
+        assertEquals("Mail", text("#titleLabel"));
+
+        clickOn("#editButton");
+        type("#titleField", "Work mail");
+        clickOn("#saveButton");
+        waitForStatus("Saved.");
+        assertEquals("Work mail", text("#titleLabel"));
+
+        clickOn("#deleteButton");
+        clickOn("#promptCancel");
+        assertEquals(1, listSize());
+        clickOn("#deleteButton");
+        clickOn("#promptYes");
+        waitForStatus("Deleted.");
+        assertEquals(0, listSize());
+
+        clickOn("#lockButton");
+        assertFalse(visible("#entryList"));
+        assertEquals("Locked.", text("#message"));
+        unlock();
+        assertEquals(1, listSize());
+        assertEquals("Bank", onDisk().entries().getFirst().title());
+        assertEquals("second-password", onDisk().entries().getFirst().password());
+    }
+
+    @Test
+    void aWrongPasswordShowsTheHonestMessageAndAllowsAnotherTry() {
+        createVault();
+        clickOn("#lockButton");
+        type("#passwordField", "not the password");
+        clickOn("#submitButton");
+        waitUntil(() -> text("#message").startsWith("Could not open this vault."));
+        assertTrue(text("#message").contains("wrong") && text("#message").contains("damaged"));
+        assertEquals("", text("#passwordField"));
+        unlock();
+    }
+
+    @Test
+    void creatingChecksTheMasterPassword() {
+        type("#passwordField", "short");
+        clickOn("#submitButton");
+        assertTrue(text("#message").contains("at least 12"));
+        type("#passwordField", PASSWORD);
+        type("#repeatField", PASSWORD + "x");
+        clickOn("#submitButton");
+        assertTrue(text("#message").contains("do not match"));
+        assertFalse(Files.exists(path));
+    }
+
+    @Test
+    void passwordsStayHiddenUntilShown() {
+        createVault();
+        addEntry("Mail", "sam", "first-password");
+        assertFalse(text("#passwordLabel").contains("first"));
+        clickOn("#showPasswordButton");
+        assertEquals("first-password", text("#passwordLabel"));
+
+        clickOn("#editButton");
+        assertTrue(visible("#hiddenPassword"));
+        assertFalse(visible("#shownPassword"));
+        clickOn("#showPassword");
+        assertTrue(visible("#shownPassword"));
+        clickOn("#cancelButton");
+
+        addEntry("Bank", "sam", "second-password");
+        clickOn("Mail");
+        assertFalse(text("#passwordLabel").contains("first"));
+    }
+
+    @Test
+    void copiedPasswordsAreClearedOnlyIfStillThere() {
+        createVault();
+        addEntry("Mail", "sam", "first-password");
+        clickOn("#copyPasswordButton");
+        assertEquals("first-password", clipboard.read());
+        clock.advance(MainWindow.CLEAR_CLIPBOARD_AFTER);
+        interact(window::tick);
+        assertNull(clipboard.read());
+        assertEquals("Clipboard cleared.", text("#statusLabel"));
+
+        clickOn("#copyPasswordButton");
+        clipboard.write("shopping list");
+        clock.advance(MainWindow.CLEAR_CLIPBOARD_AFTER);
+        interact(window::tick);
+        assertEquals("shopping list", clipboard.read());
+    }
+
+    @Test
+    void locksWhenIdleEvenWithAFormOpen() {
+        createVault();
+        clickOn("#newButton");
+        type("#titleField", "Unfinished");
+        clock.advance(MainWindow.LOCK_AFTER.minusSeconds(1));
+        interact(window::tick);
+        assertTrue(visible("#titleField"));
+        clock.advance(Duration.ofSeconds(1));
+        interact(window::tick);
+        assertTrue(visible("#passwordField"));
+        assertTrue(text("#message").contains("without activity"));
+        assertTrue(lookup("#titleField").tryQuery().isEmpty());
+    }
+
+    @Test
+    void theFirstKeyAfterALongSleepLocksInsteadOfCountingAsActivity() {
+        createVault();
+        addEntry("Mail", "sam", "first-password");
+        clock.advance(Duration.ofHours(8));
+        interact(() -> stage.getScene().getRoot().fireEvent(
+                new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.A, false, false, false, false)));
+        assertTrue(visible("#passwordField"));
+    }
+
+    @Test
+    void aChangedFileIsNotOverwrittenWithoutAsking() throws Exception {
+        createVault();
+        Entry theirs = new Entry(UUID.randomUUID(), "Theirs", "", "", "", "");
+        try (VaultSession other = VaultSession.open(path, PASSWORD.toCharArray())) {
+            other.save(Vault.empty().with(theirs));
+        }
+
+        clickOn("#newButton");
+        type("#titleField", "Mine");
+        clickOn("#saveButton");
+        waitUntil(() -> visible("#promptBar"));
+        assertEquals(theirs, onDisk().entries().getFirst());
+
+        clickOn("#promptCancel");
+        assertEquals("Mine", text("#titleField"));
+
+        clickOn("#saveButton");
+        waitUntil(() -> visible("#promptBar"));
+        clickOn("#promptYes");
+        waitForStatus("Saved.");
+        assertEquals("Mine", onDisk().entries().getFirst().title());
+    }
+
+    @Test
+    void aChangedFileCanBeKept() throws Exception {
+        createVault();
+        try (VaultSession other = VaultSession.open(path, PASSWORD.toCharArray())) {
+            other.save(Vault.empty().with(new Entry(UUID.randomUUID(), "Theirs", "", "", "", "")));
+        }
+        clickOn("#newButton");
+        type("#titleField", "Mine");
+        clickOn("#saveButton");
+        waitUntil(() -> visible("#promptBar"));
+        clickOn("#promptOther");
+        unlock();
+        assertEquals("Theirs", onDisk().entries().getFirst().title());
+        assertEquals(1, listSize());
+    }
+
+    @Test
+    void lockingAsksBeforeDiscardingUnsavedText() {
+        createVault();
+        clickOn("#newButton");
+        type("#titleField", "Unfinished");
+        clickOn("#lockButton");
+        assertTrue(visible("#promptBar"));
+        clickOn("#promptCancel");
+        assertEquals("Unfinished", text("#titleField"));
+        clickOn("#lockButton");
+        clickOn("#promptYes");
+        assertTrue(visible("#passwordField"));
+    }
+
+    @Test
+    void theGeneratorFillsInThePassword() {
+        createVault();
+        clickOn("#newButton");
+        type("#titleField", "Mail");
+        clickOn("#showGenerator");
+        clickOn("#symbols");
+        clickOn("#generateButton");
+        assertTrue(text("#shownPassword").matches("[A-Za-z0-9]{20}"), "20 letters and digits");
+        assertTrue(visible("#shownPassword"));
+        clickOn("#saveButton");
+        waitForStatus("Saved.");
+    }
+
+    @Test
+    void everythingWorksFromTheKeyboard() {
+        write(PASSWORD).push(KeyCode.TAB).write(PASSWORD).push(KeyCode.ENTER);
+        waitUntil(() -> visible("#entryList"));
+        push(KeyCode.SHORTCUT, KeyCode.N);
+        write("Mail").push(KeyCode.TAB).write("sam").push(KeyCode.TAB).write("first-password");
+        push(KeyCode.SHORTCUT, KeyCode.S);
+        waitForStatus("Saved.");
+        push(KeyCode.SHORTCUT, KeyCode.F);
+        write("mai").push(KeyCode.DOWN);
+        assertEquals("Mail", text("#titleLabel"));
+        push(KeyCode.SHORTCUT, KeyCode.SHIFT, KeyCode.C);
+        assertEquals("first-password", clipboard.read());
+        push(KeyCode.SHORTCUT, KeyCode.E);
+        write("x").push(KeyCode.ESCAPE);
+        assertTrue(visible("#promptBar"));
+        push(KeyCode.ESCAPE);
+        assertFalse(visible("#promptBar"));
+        assertTrue(visible("#titleField"));
+        push(KeyCode.SHORTCUT, KeyCode.L);
+        assertTrue(visible("#promptBar"));
+    }
+
+    @Test
+    void buttonsKeepTheirFullTextInTheSmallestWindow() {
+        createVault();
+        addEntry("A title that goes on and on and on and on and on and on and on", "sam", "first-password");
+        interact(() -> {
+            stage.setWidth(stage.getMinWidth());
+            stage.setHeight(stage.getMinHeight());
+        });
+        for (String id : new String[] {"#lockButton", "#newButton", "#editButton", "#deleteButton",
+            "#showPasswordButton", "#copyPasswordButton"}) {
+            Labeled button = lookup(id).queryAs(Labeled.class);
+            assertTrue(button.getWidth() >= Math.floor(button.prefWidth(-1)), id + " is cut off");
+            double right = button.localToScene(button.getBoundsInLocal()).getMaxX();
+            assertTrue(right <= stage.getScene().getWidth(), id + " is outside the window");
+        }
+    }
+}
