@@ -1,0 +1,31 @@
+package io.github.rmayen.lockbox.logic;
+
+import io.github.rmayen.lockbox.crypto.UnreadableVaultException;
+import io.github.rmayen.lockbox.vault.VaultChangedException;
+import java.io.IOException;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.NoSuchFileException;
+
+/** Turns an exception into a sentence for the user. */
+public final class FailureMessage {
+
+    private FailureMessage() {
+    }
+
+    public static String of(Throwable failure) {
+        return switch (failure) {
+            case UnreadableVaultException e -> e.getMessage();
+            case VaultChangedException e -> e.getMessage();
+            case FileAlreadyExistsException e ->
+                    "A file with that name already exists. Open it, or choose another name.";
+            case NoSuchFileException e -> "That file or folder does not exist.";
+            case AccessDeniedException e -> "The system did not allow access to that file or folder.";
+            case AtomicMoveNotSupportedException e ->
+                    "This folder does not support safe saving. Keep the vault somewhere else.";
+            case IOException e -> "The file could not be read or written: " + e.getMessage();
+            default -> "Something went wrong (" + failure.getClass().getSimpleName() + ").";
+        };
+    }
+}
