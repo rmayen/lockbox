@@ -44,6 +44,7 @@ final class MainWindow {
     private StartController startScreen;
     private VaultController vaultScreen;
     private VaultSession session;
+    private String lateFailure;
 
     MainWindow(Stage stage, TextClipboard clipboard, Clock clock, KdfSettings kdf, Path suggestedPath) {
         this.stage = stage;
@@ -123,6 +124,10 @@ final class MainWindow {
         startScreen = null;
         vaultScreen = loader.getController();
         vaultScreen.init(this, opened, tasks, clipboard);
+        if (lateFailure != null) {
+            vaultScreen.showError(lateFailure);
+            lateFailure = null;
+        }
     }
 
     void lock(String message) {
@@ -137,9 +142,15 @@ final class MainWindow {
         showStartScreen(loader.getController(), message);
     }
 
-    /** For a save that fails after the vault was locked, when the vault screen is already gone. */
+    /**
+     * For a save that fails after the vault was locked. The message goes to the screen the user is on,
+     * and from the start screen it is carried along to the next vault screen.
+     */
     void reportLateFailure(String message) {
-        if (startScreen != null) {
+        if (vaultScreen != null) {
+            vaultScreen.showError(message);
+        } else {
+            lateFailure = message;
             startScreen.showError(message);
         }
     }

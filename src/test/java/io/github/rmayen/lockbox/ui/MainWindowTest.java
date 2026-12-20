@@ -510,4 +510,19 @@ class MainWindowTest extends ApplicationTest {
         unlock();
         assertEquals(1, listSize());
     }
+
+    @Test
+    void aSaveThatFailsAfterLockingIsReportedAfterUnlocking() throws Exception {
+        createVault();
+        changeFileElsewhere();
+        CountDownLatch release = holdWorker();
+        addEntryWithoutWaiting("Mine");
+        clock.advance(Duration.ofMinutes(5));
+        interact(window::tick);
+        type("#passwordField", PASSWORD);
+        clickOn("#submitButton");
+        release.countDown();
+        waitUntil(() -> visible("#entryList"));
+        assertTrue(text("#statusLabel").startsWith("Your last change was not saved."));
+    }
 }

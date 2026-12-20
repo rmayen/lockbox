@@ -10,6 +10,7 @@ import io.github.rmayen.lockbox.vault.VaultSession;
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
+import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -24,6 +25,8 @@ import javafx.scene.layout.HBox;
 
 /** The main screen: the searchable list, the selected entry, and the form. */
 public final class VaultController {
+
+    private static final PseudoClass ERROR = PseudoClass.getPseudoClass("error");
 
     // The same number of dots for every password, so the length is not given away.
     private static final String DOTS = "•".repeat(12);
@@ -299,7 +302,7 @@ public final class VaultController {
                 ask("The vault file was moved or deleted. The entries now exist only in this window.",
                         "Write the file again", () -> commit(next, select, done, session::restoreMissingFile));
             } else {
-                showStatus("Not saved. " + FailureMessage.of(failure));
+                showError("Not saved. " + FailureMessage.of(failure));
                 resumeClosing();
             }
         });
@@ -410,5 +413,11 @@ public final class VaultController {
 
     void showStatus(String text) {
         statusLabel.setText(text);
+        statusLabel.pseudoClassStateChanged(ERROR, false);
+    }
+
+    void showError(String text) {
+        statusLabel.setText(text);
+        statusLabel.pseudoClassStateChanged(ERROR, true);
     }
 }

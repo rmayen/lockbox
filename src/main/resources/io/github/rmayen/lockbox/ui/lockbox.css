@@ -178,3 +178,7 @@
     -fx-font-size: 12px;
     -fx-text-fill: -muted;
 }
+
+.status .label:error {
+    -fx-text-fill: -danger;
+}
