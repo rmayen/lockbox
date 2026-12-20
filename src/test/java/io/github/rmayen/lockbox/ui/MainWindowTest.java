@@ -87,10 +87,15 @@ class MainWindowTest extends ApplicationTest {
         return node instanceof TextInputControl input ? input.getText() : ((Labeled) node).getText();
     }
 
-    private void type(String id, String value) {
+    private void focus(String id) {
+        interact(() -> lookup(id).query().requestFocus());
+    }
+
+    private MainWindowTest type(String id, String value) {
         clickOn(id);
         interact(() -> ((TextInputControl) lookup(id).query()).clear());
         write(value);
+        return this;
     }
 
     private int listSize() {
@@ -360,5 +365,34 @@ class MainWindowTest extends ApplicationTest {
             double right = button.localToScene(button.getBoundsInLocal()).getMaxX();
             assertTrue(right <= stage.getScene().getWidth(), id + " is outside the window");
         }
+    }
+
+    @Test
+    void enterPressesTheFocusedButtonAndSavesOnlyFromTextFields() throws Exception {
+        createVault();
+        addEntry("Mail", "sam", "first-password");
+        clickOn("#editButton");
+        type("#titleField", "Changed");
+        focus("#cancelButton");
+        push(KeyCode.ENTER);
+        assertEquals("Discard your changes?", text("#promptLabel"));
+        focus("#promptYes");
+        push(KeyCode.ENTER);
+        assertFalse(visible("#titleField"));
+        assertEquals("Mail", onDisk().entries().getFirst().title());
+
+        clickOn("#editButton");
+        focus("#showGenerator");
+        push(KeyCode.ENTER);
+        assertTrue(visible("#generateButton"));
+        type("#websiteField", "mail.example.com").push(KeyCode.ENTER);
+        waitForStatus("Saved.");
+
+        focus("#deleteButton");
+        push(KeyCode.ENTER);
+        focus("#promptYes");
+        push(KeyCode.ENTER);
+        waitForStatus("Deleted.");
+        assertEquals(0, onDisk().entries().size());
     }
 }

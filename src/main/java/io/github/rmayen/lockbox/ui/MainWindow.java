@@ -16,7 +16,12 @@ import javafx.animation.Timeline;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.input.InputEvent;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 
 /** Owns the window, switches between the start and vault screens, and runs the lock and clipboard timers. */
@@ -24,6 +29,8 @@ final class MainWindow {
 
     static final Duration LOCK_AFTER = Duration.ofMinutes(5);
     static final Duration CLEAR_CLIPBOARD_AFTER = Duration.ofSeconds(20);
+
+    private static final KeyCombination ENTER = new KeyCodeCombination(KeyCode.ENTER);
 
     private final Stage stage;
     private final Scene scene;
@@ -83,6 +90,19 @@ final class MainWindow {
             event.consume();
         } else {
             autoLock.activity();
+            pressFocusedButton(event);
+        }
+    }
+
+    /**
+     * Makes Enter press the focused button. On a Mac JavaFX ignores it there, and the default button of
+     * the form would act instead.
+     */
+    private void pressFocusedButton(InputEvent event) {
+        if (event.getEventType() == KeyEvent.KEY_PRESSED && ENTER.match((KeyEvent) event)
+                && scene.getFocusOwner() instanceof ButtonBase button) {
+            event.consume();
+            button.fire();
         }
     }
 

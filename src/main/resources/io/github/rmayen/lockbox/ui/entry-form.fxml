@@ -23,18 +23,19 @@
                 <Label fx:id="heading" styleClass="heading"/>
                 <VBox styleClass="field">
                     <Label styleClass="caption" text="Title"/>
-                    <TextField fx:id="titleField" accessibleText="Title"/>
+                    <TextField fx:id="titleField" onAction="#save" accessibleText="Title"/>
                 </VBox>
                 <VBox styleClass="field">
                     <Label styleClass="caption" text="Username"/>
-                    <TextField fx:id="usernameField" accessibleText="Username"/>
+                    <TextField fx:id="usernameField" onAction="#save" accessibleText="Username"/>
                 </VBox>
                 <VBox styleClass="field">
                     <Label styleClass="caption" text="Password"/>
                     <HBox styleClass="row">
                         <StackPane HBox.hgrow="ALWAYS">
-                            <PasswordField fx:id="hiddenPassword" accessibleText="Password"/>
-                            <TextField fx:id="shownPassword" styleClass="password" accessibleText="Password"/>
+                            <PasswordField fx:id="hiddenPassword" onAction="#save" accessibleText="Password"/>
+                            <TextField fx:id="shownPassword" styleClass="password" accessibleText="Password"
+                                       onAction="#save"/>
                         </StackPane>
                         <ToggleButton fx:id="showPassword" minWidth="-Infinity"/>
                         <ToggleButton fx:id="showGenerator" text="Generator" minWidth="-Infinity"/>
@@ -56,7 +57,7 @@
                 </VBox>
                 <VBox styleClass="field">
                     <Label styleClass="caption" text="Website"/>
-                    <TextField fx:id="websiteField" accessibleText="Website"/>
+                    <TextField fx:id="websiteField" onAction="#save" accessibleText="Website"/>
                 </VBox>
                 <VBox styleClass="field">
                     <Label styleClass="caption" text="Notes"/>
@@ -69,7 +70,7 @@
         <HBox styleClass="form-buttons">
             <Label fx:id="problem" styleClass="error" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
             <Button fx:id="cancelButton" text="Cancel" minWidth="-Infinity" onAction="#cancel"/>
-            <Button fx:id="saveButton" styleClass="primary" text="Save" defaultButton="true" minWidth="-Infinity"
+            <Button fx:id="saveButton" styleClass="primary" text="Save" minWidth="-Infinity"
                     onAction="#save"/>
         </HBox>
     </bottom>
