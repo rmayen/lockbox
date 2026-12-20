@@ -69,7 +69,7 @@ The first 48 bytes are not secret, but they are authenticated as additional data
 
 ## Limitations
 
-- Secrets cannot be wiped from memory reliably in Java. The app overwrites the arrays it controls, such as the key, but strings cannot be overwritten, the garbage collector may leave copies, and JavaFX text fields hold their contents as strings.
+- Secrets cannot be wiped from memory reliably in Java. The app overwrites the arrays it creates for the key, the master password and the unencrypted entries. It cannot overwrite strings, which is how JavaFX text fields and the entries themselves are held, or copies made inside the JDK, Bouncy Castle and the garbage collector. A memory dump taken after locking can still contain passwords.
 - It does not protect against malware or anyone else who controls your account while the vault is open.
 - A clipboard manager or a clipboard shared between devices may keep a copied password after it is cleared here. Text you copy yourself from a form with the system shortcut is not cleared.
 - The master password cannot be changed or recovered.
