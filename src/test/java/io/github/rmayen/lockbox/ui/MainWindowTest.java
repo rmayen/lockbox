@@ -20,6 +20,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ListView;
@@ -561,5 +562,31 @@ class MainWindowTest extends ApplicationTest {
         clickOn("#saveButton");
         assertTrue(text("#problem").contains("broken character"));
         assertEquals(0, onDisk().entries().size());
+    }
+
+    @Test
+    void tabReachesAndLeavesTheNotesAndKeepsThemInView() {
+        createVault();
+        interact(() -> {
+            stage.setWidth(stage.getMinWidth());
+            stage.setHeight(stage.getMinHeight());
+        });
+        clickOn("#newButton");
+        clickOn("#showGenerator");
+        focus("#websiteField");
+        push(KeyCode.TAB);
+        Node notes = lookup("#notesArea").query();
+        assertTrue(notes.isFocused());
+        Bounds shown = notes.localToScene(notes.getBoundsInLocal());
+        Node scroll = lookup("#scroll").query();
+        Bounds area = scroll.localToScene(scroll.getBoundsInLocal());
+        assertTrue(shown.getMinY() >= area.getMinY() && shown.getMaxY() <= area.getMaxY(), shown + " in " + area);
+
+        write("note").push(KeyCode.TAB);
+        assertEquals("note", text("#notesArea"));
+        assertTrue(lookup("#cancelButton").query().isFocused());
+        focus("#notesArea");
+        push(KeyCode.SHIFT, KeyCode.TAB);
+        assertTrue(lookup("#websiteField").query().isFocused());
     }
 }

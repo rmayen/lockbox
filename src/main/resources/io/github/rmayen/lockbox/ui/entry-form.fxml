@@ -18,8 +18,8 @@
 <BorderPane fx:id="root" styleClass="entry-form" xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.rmayen.lockbox.ui.EntryFormController">
     <center>
-        <ScrollPane fitToWidth="true">
-            <VBox styleClass="details">
+        <ScrollPane fx:id="scroll" fitToWidth="true">
+            <VBox fx:id="fields" styleClass="details">
                 <Label fx:id="heading" styleClass="heading"/>
                 <VBox styleClass="field">
                     <Label styleClass="caption" text="Title"/>
