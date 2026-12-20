@@ -84,7 +84,7 @@ public final class EntryFormController {
         notesArea.addEventFilter(KeyEvent.KEY_PRESSED, this::leaveNotes);
     }
 
-    /** Scrolls just far enough to show a control that got the focus. A ScrollPane does not do it itself. */
+    /** Scrolls just far enough to show a control that got the focus. A ScrollPane does this only for Tab. */
     private void scrollTo(Node control) {
         double viewport = scroll.getViewportBounds().getHeight();
         double hidden = fields.getHeight() - viewport;

@@ -25,6 +25,7 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -584,6 +585,9 @@ class MainWindowTest extends ApplicationTest {
         push(KeyCode.TAB);
         Node notes = lookup("#notesArea").query();
         assertTrue(notes.isFocused());
+        focus("#titleField");
+        interact(() -> lookup("#scroll").queryAs(ScrollPane.class).setVvalue(0));
+        focus("#notesArea");
         Bounds shown = notes.localToScene(notes.getBoundsInLocal());
         Node scroll = lookup("#scroll").query();
         Bounds area = scroll.localToScene(scroll.getBoundsInLocal());

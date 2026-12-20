@@ -322,6 +322,8 @@ public final class VaultController {
         boolean disable = saving || promptBar.isVisible();
         if (disable && !content.isDisabled()) {
             focusBefore = root.getScene().getFocusOwner();
+            // Something here has to keep the focus, or the shortcuts would stop working.
+            root.requestFocus();
         }
         content.setDisable(disable);
         if (!disable && focusBefore != null) {
