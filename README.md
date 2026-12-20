@@ -52,6 +52,8 @@ Numbers are big-endian.
 | 36 | 12 | AES-GCM nonce |
 | 48 | rest | encrypted entries, then the 16-byte tag |
 
+The master password is normalised to Unicode NFC and encoded as UTF-8 before key derivation, so an accented letter gives the same key however it was typed.
+
 The first 48 bytes are not secret, but they are authenticated as additional data, so changing any of them makes the file fail to open.
 
 ## Design decisions

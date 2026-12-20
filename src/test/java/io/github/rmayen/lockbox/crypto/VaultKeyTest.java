@@ -2,9 +2,11 @@ package io.github.rmayen.lockbox.crypto;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.util.HexFormat;
 import org.junit.jupiter.api.Test;
 
@@ -26,5 +28,16 @@ class VaultKeyTest {
         key.close();
         assertArrayEquals(new byte[32], live);
         assertThrows(IllegalStateException.class, () -> VaultCipher.encrypt(key, new byte[1]));
+    }
+
+    @Test
+    void composedAndDecomposedAccentsGiveTheSameKey() {
+        KdfSettings cheap = new KdfSettings(8192, 1, 1);
+        String composed = Normalizer.normalize("café passphrase", Normalizer.Form.NFC);
+        String decomposed = Normalizer.normalize(composed, Normalizer.Form.NFD);
+        assertNotEquals(composed, decomposed);
+        byte[] salt = new byte[16];
+        assertArrayEquals(VaultKey.derive(composed.toCharArray(), cheap, salt).bytes(),
+                VaultKey.derive(decomposed.toCharArray(), cheap, salt).bytes());
     }
 }

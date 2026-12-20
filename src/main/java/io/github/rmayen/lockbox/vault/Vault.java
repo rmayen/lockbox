@@ -1,5 +1,6 @@
 package io.github.rmayen.lockbox.vault;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -33,7 +34,7 @@ public record Vault(List<Entry> entries) {
 
     /** Entries containing every word of the query, sorted by title. Passwords are not searched. */
     public List<Entry> search(String query) {
-        String[] words = lower(query).strip().split("\\s+");
+        String[] words = comparable(query).strip().split("\\s+");
         return entries.stream()
                 .filter(entry -> matches(entry, words))
                 .sorted(BY_TITLE)
@@ -41,7 +42,7 @@ public record Vault(List<Entry> entries) {
     }
 
     private static boolean matches(Entry entry, String[] words) {
-        String text = lower(String.join("\n",
+        String text = comparable(String.join("\n",
                 entry.title(), entry.username(), entry.website(), entry.notes()));
         for (String word : words) {
             if (!text.contains(word)) {
@@ -51,7 +52,8 @@ public record Vault(List<Entry> entries) {
         return true;
     }
 
-    private static String lower(String text) {
-        return text.toLowerCase(Locale.ROOT);
+    /** Ignores case and whether an accented letter is stored as one character or two. */
+    private static String comparable(String text) {
+        return Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFC);
     }
 }

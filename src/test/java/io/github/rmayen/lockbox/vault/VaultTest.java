@@ -3,6 +3,7 @@ package io.github.rmayen.lockbox.vault;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import java.text.Normalizer;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -55,5 +56,17 @@ class VaultTest {
     void printingAnEntryDoesNotRevealIt() {
         assertFalse(vault.toString().contains("secret"));
         assertFalse(vault.toString().contains("sam"));
+    }
+
+    @Test
+    void searchTreatsBothSpellingsOfAnAccentAlike() {
+        String composed = Normalizer.normalize("Café", Normalizer.Form.NFC);
+        String decomposed = Normalizer.normalize("Café", Normalizer.Form.NFD);
+        Entry one = entry(composed, "", "", "", "");
+        Entry two = entry(decomposed, "", "", "", "");
+        Vault both = Vault.empty().with(one).with(two);
+        assertEquals(2, both.search(composed).size());
+        assertEquals(2, both.search(decomposed).size());
+        assertEquals(decomposed, both.entries().getLast().title(), "stored text must not change");
     }
 }

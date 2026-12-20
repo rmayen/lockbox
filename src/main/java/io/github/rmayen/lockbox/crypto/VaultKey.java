@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.text.Normalizer;
 import java.util.Arrays;
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator;
 import org.bouncycastle.crypto.params.Argon2Parameters;
@@ -33,7 +34,13 @@ public final class VaultKey implements AutoCloseable {
 
     /** Makes the key again from the salt and settings stored in a vault file. */
     public static VaultKey derive(char[] password, KdfSettings kdf, byte[] salt) {
-        ByteBuffer encoded = StandardCharsets.UTF_8.encode(CharBuffer.wrap(password));
+        CharSequence text = CharBuffer.wrap(password);
+        // An accented letter can be one character or two. NFC makes both spellings give the same key.
+        // The check avoids an extra copy of the password in the usual case.
+        if (!Normalizer.isNormalized(text, Normalizer.Form.NFC)) {
+            text = Normalizer.normalize(text, Normalizer.Form.NFC);
+        }
+        ByteBuffer encoded = StandardCharsets.UTF_8.encode(CharBuffer.wrap(text));
         byte[] passwordBytes = new byte[encoded.remaining()];
         encoded.get(passwordBytes);
         Arrays.fill(encoded.array(), (byte) 0);
