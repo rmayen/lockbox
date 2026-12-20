@@ -3,6 +3,7 @@ package io.github.rmayen.lockbox.ui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.rmayen.lockbox.FakeClipboard;
@@ -248,14 +249,17 @@ class MainWindowTest extends ApplicationTest {
         addEntry("Mail", "sam", "first-password");
         clickOn("#copyPasswordButton");
         assertEquals("first-password", clipboard.read());
-        clock.advance(MainWindow.CLEAR_CLIPBOARD_AFTER);
+        clock.advance(Duration.ofSeconds(19));
+        interact(window::tick);
+        assertEquals("first-password", clipboard.read());
+        clock.advance(Duration.ofSeconds(1));
         interact(window::tick);
         assertNull(clipboard.read());
         assertEquals("Clipboard cleared.", text("#statusLabel"));
 
         clickOn("#copyPasswordButton");
         clipboard.write("shopping list");
-        clock.advance(MainWindow.CLEAR_CLIPBOARD_AFTER);
+        clock.advance(Duration.ofSeconds(20));
         interact(window::tick);
         assertEquals("shopping list", clipboard.read());
     }
@@ -265,7 +269,7 @@ class MainWindowTest extends ApplicationTest {
         createVault();
         clickOn("#newButton");
         type("#titleField", "Unfinished");
-        clock.advance(MainWindow.LOCK_AFTER.minusSeconds(1));
+        clock.advance(Duration.ofMinutes(5).minusSeconds(1));
         interact(window::tick);
         assertTrue(visible("#titleField"));
         clock.advance(Duration.ofSeconds(1));
@@ -588,5 +592,79 @@ class MainWindowTest extends ApplicationTest {
         focus("#notesArea");
         push(KeyCode.SHIFT, KeyCode.TAB);
         assertTrue(lookup("#websiteField").query().isFocused());
+    }
+
+    @Test
+    void usingTheMouseOrKeyboardPutsOffTheLock() {
+        createVault();
+        clock.advance(Duration.ofMinutes(4));
+        moveTo("#entryList");
+        clock.advance(Duration.ofMinutes(4));
+        interact(window::tick);
+        assertTrue(visible("#entryList"));
+        push(KeyCode.A);
+        clock.advance(Duration.ofMinutes(4));
+        interact(window::tick);
+        assertTrue(visible("#entryList"));
+    }
+
+    @Test
+    void copyUsernameCopiesTheUsername() {
+        createVault();
+        addEntry("Mail", "sam", "first-password");
+        clickOn("#copyUsernameButton");
+        assertEquals("sam", clipboard.read());
+    }
+
+    @Test
+    void exitClearsACopiedPassword() {
+        createVault();
+        addEntry("Mail", "sam", "first-password");
+        clickOn("#copyPasswordButton");
+        interact(window::close);
+        assertNull(clipboard.read());
+    }
+
+    @Test
+    void lockingWipesTheKey() throws Exception {
+        VaultSession session = VaultSession.create(path, PASSWORD.toCharArray(), CHEAP);
+        session.save(Vault.empty().with(Entry.blank()));
+        interact(() -> window.openVault(session));
+        clickOn("#lockButton");
+        interact(window::close);
+        assertThrows(IllegalStateException.class, () -> session.save(Vault.empty()));
+        assertEquals(Vault.empty(), session.vault());
+    }
+
+    @Test
+    void closingTheWindowAsksAboutUnsavedText() {
+        createVault();
+        clickOn("#newButton");
+        type("#titleField", "Unfinished");
+        askToCloseWindow();
+        assertEquals("You have unsaved changes.", text("#promptLabel"));
+        assertTrue(stage.isShowing());
+        clickOn("#promptCancel");
+        assertEquals("Unfinished", text("#titleField"));
+        askToCloseWindow();
+        clickOn("#promptYes");
+        assertFalse(stage.isShowing());
+    }
+
+    @Test
+    void aFailedSaveKeepsTheFormAndTheOldList() throws Exception {
+        createVault();
+        // A folder with something in it cannot be replaced by the new file.
+        Files.delete(path);
+        Files.createDirectories(path.resolve("inside"));
+        addEntryWithoutWaiting("Mail");
+        waitUntil(() -> visible("#promptBar"));
+        clickOn("#promptYes");
+        waitUntil(() -> text("#statusLabel").startsWith("Not saved. "));
+        assertEquals("Mail", text("#titleField"));
+        clickOn("#cancelButton");
+        clickOn("#promptYes");
+        type("#searchField", "mail");
+        assertEquals(0, listSize());
     }
 }

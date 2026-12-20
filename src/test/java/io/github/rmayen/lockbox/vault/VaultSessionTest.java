@@ -200,4 +200,25 @@ class VaultSessionTest {
         assertEquals(Vault.empty(), session.vault());
         assertArrayEquals(before, Files.readAllBytes(path));
     }
+
+    @Test
+    void savingPutsANewFileInPlaceInsteadOfWritingIntoTheOldOne() throws Exception {
+        VaultSession session = create();
+        byte[] before = Files.readAllBytes(path);
+        // A second name for the same file keeps the old contents only if the file itself is not written to.
+        Path oldFile = Files.createLink(folder.resolve("old"), path);
+        session.save(oneEntry);
+        assertArrayEquals(before, Files.readAllBytes(oldFile));
+        assertEquals(oneEntry, open().vault());
+    }
+
+    @Test
+    void noticesAChangeThatKeepsTheSameLength() throws Exception {
+        VaultSession mine = create();
+        mine.save(oneEntry);
+        long length = Files.size(path);
+        open().save(Vault.empty().with(new Entry(entry.id(), "Mail", "sam", "another-secret", "", "")));
+        assertEquals(length, Files.size(path));
+        assertThrows(VaultChangedException.class, () -> mine.save(Vault.empty()));
+    }
 }

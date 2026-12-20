@@ -40,4 +40,11 @@ class VaultKeyTest {
         assertArrayEquals(VaultKey.derive(composed.toCharArray(), cheap, salt).bytes(),
                 VaultKey.derive(decomposed.toCharArray(), cheap, salt).bytes());
     }
+
+    @Test
+    void newVaultsUseTheRecommendedSettings() {
+        assertEquals(64 * 1024, KdfSettings.DEFAULT.memoryKib());
+        assertEquals(3, KdfSettings.DEFAULT.iterations());
+        assertEquals(4, KdfSettings.DEFAULT.parallelism());
+    }
 }
