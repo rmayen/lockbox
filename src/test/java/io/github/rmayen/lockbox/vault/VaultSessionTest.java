@@ -164,10 +164,21 @@ class VaultSessionTest {
     void noticesThatTheFileWasDeleted() throws Exception {
         VaultSession session = create();
         Files.delete(path);
-        assertThrows(VaultChangedException.class, () -> session.save(oneEntry));
+        assertThrows(VaultMissingException.class, () -> session.save(oneEntry));
         assertFalse(Files.exists(path));
-        session.saveOverChangedFile(oneEntry);
+        session.restoreMissingFile(oneEntry);
         assertEquals(oneEntry, open().vault());
+        session.save(Vault.empty());
+        assertEquals(Vault.empty(), open().vault());
+    }
+
+    @Test
+    void restoringDoesNotReplaceAFileThatCameBack() throws Exception {
+        VaultSession session = create();
+        Files.writeString(path, "came back");
+        assertThrows(VaultChangedException.class, () -> session.restoreMissingFile(oneEntry));
+        assertEquals("came back", Files.readString(path));
+        assertEquals(Vault.empty(), session.vault());
     }
 
     @Test

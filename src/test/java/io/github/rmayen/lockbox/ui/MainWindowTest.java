@@ -128,6 +128,12 @@ class MainWindowTest extends ApplicationTest {
         waitForStatus("Saved.");
     }
 
+    private void addEntryWithoutWaiting(String title) {
+        clickOn("#newButton");
+        type("#titleField", title);
+        clickOn("#saveButton");
+    }
+
     private Vault onDisk() throws IOException {
         try (VaultSession session = VaultSession.open(path, PASSWORD.toCharArray())) {
             return session.vault();
@@ -407,5 +413,29 @@ class MainWindowTest extends ApplicationTest {
         assertEquals("mail", text("#searchField"));
         push(KeyCode.DOWN);
         assertEquals("Mail", text("#titleLabel"));
+    }
+
+    @Test
+    void aMissingFileIsReportedAndCanBeWrittenAgain() throws Exception {
+        createVault();
+        addEntry("Mail", "sam", "first-password");
+        Files.delete(path);
+        addEntryWithoutWaiting("Bank");
+        waitUntil(() -> visible("#promptBar"));
+        assertTrue(text("#promptLabel").contains("moved or deleted"));
+        assertFalse(visible("#promptOther"), "locking would lose the last copy");
+
+        clickOn("#promptCancel");
+        clickOn("#lockButton");
+        assertTrue(text("#promptLabel").contains("missing"));
+        clickOn("#promptCancel");
+
+        clickOn("#saveButton");
+        waitUntil(() -> visible("#promptBar"));
+        clickOn("#promptYes");
+        waitForStatus("Saved.");
+        assertEquals(2, onDisk().entries().size());
+        clickOn("#lockButton");
+        assertTrue(visible("#passwordField"));
     }
 }

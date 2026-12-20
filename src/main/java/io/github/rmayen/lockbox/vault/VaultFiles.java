@@ -7,7 +7,6 @@ import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
@@ -91,11 +90,11 @@ final class VaultFiles {
         };
     }
 
-    /** Whether the file still holds exactly these bytes. A missing file does not. */
+    /** Whether the file still holds exactly these bytes. Throws NoSuchFileException if it is gone. */
     static boolean hasBytes(Path path, byte[] expected) throws IOException {
         try {
             return Arrays.equals(read(path), expected);
-        } catch (NoSuchFileException | UnreadableVaultException e) {
+        } catch (UnreadableVaultException e) {
             return false;
         }
     }

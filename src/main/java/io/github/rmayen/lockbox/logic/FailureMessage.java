@@ -2,6 +2,7 @@ package io.github.rmayen.lockbox.logic;
 
 import io.github.rmayen.lockbox.crypto.UnreadableVaultException;
 import io.github.rmayen.lockbox.vault.VaultChangedException;
+import io.github.rmayen.lockbox.vault.VaultMissingException;
 import java.io.IOException;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -18,6 +19,7 @@ public final class FailureMessage {
         return switch (failure) {
             case UnreadableVaultException e -> e.getMessage();
             case VaultChangedException e -> e.getMessage();
+            case VaultMissingException e -> e.getMessage();
             case FileAlreadyExistsException e ->
                     "A file with that name already exists. Open it, or choose another name.";
             case NoSuchFileException e -> "That file or folder does not exist.";

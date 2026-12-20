@@ -5,7 +5,9 @@ import io.github.rmayen.lockbox.logic.FailureMessage;
 import io.github.rmayen.lockbox.vault.Entry;
 import io.github.rmayen.lockbox.vault.Vault;
 import io.github.rmayen.lockbox.vault.VaultChangedException;
+import io.github.rmayen.lockbox.vault.VaultMissingException;
 import io.github.rmayen.lockbox.vault.VaultSession;
+import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 import javafx.fxml.FXML;
@@ -66,6 +68,7 @@ public final class VaultController {
     private ClipboardGuard clipboard;
     private Vault vault = Vault.empty();
     private boolean passwordShown;
+    private boolean fileMissing;
     private boolean closed;
 
     void init(MainWindow window, VaultSession session, BackgroundTasks tasks, ClipboardGuard clipboard) {
@@ -242,29 +245,31 @@ public final class VaultController {
     }
 
     private void saveEntry(Entry entry) {
-        commit(vault.with(entry), entry.id(), "Saved.", false);
+        commit(vault.with(entry), entry.id(), "Saved.", session::save);
     }
 
     @FXML
     private void deleteEntry() {
         Entry entry = selected();
         ask("Delete “" + entry.title() + "”? This cannot be undone.", "Delete",
-                () -> commit(vault.without(entry.id()), null, "Deleted.", false));
+                () -> commit(vault.without(entry.id()), null, "Deleted.", session::save));
+    }
+
+    /** One of the ways the session can write its contents to disk. */
+    private interface Save {
+        void write(Vault next) throws IOException;
     }
 
     /** Writes the new contents first and shows them only once they are safely on disk. */
-    private void commit(Vault next, UUID select, String done, boolean replaceChangedFile) {
+    private void commit(Vault next, UUID select, String done, Save save) {
         content.setDisable(true);
         tasks.run(() -> {
-            if (replaceChangedFile) {
-                session.saveOverChangedFile(next);
-            } else {
-                session.save(next);
-            }
+            save.write(next);
             return next;
         }, saved -> {
             if (!closed) {
                 content.setDisable(false);
+                fileMissing = false;
                 showSaved(saved, select, done);
             }
         }, failure -> {
@@ -276,9 +281,14 @@ public final class VaultController {
             if (failure instanceof VaultChangedException) {
                 showStatus("Not saved.");
                 ask("The vault file changed on disk since you opened it.",
-                        "Replace it with my version", () -> commit(next, select, done, true));
+                        "Replace it with my version", () -> commit(next, select, done, session::saveOverChangedFile));
                 offerOther("Lock and keep the file",
                         () -> window.lock("Locked. Open the vault again to see the file on disk."));
+            } else if (failure instanceof VaultMissingException) {
+                fileMissing = true;
+                showStatus("Not saved.");
+                ask("The vault file was moved or deleted. The entries now exist only in this window.",
+                        "Write the file again", () -> commit(next, select, done, session::restoreMissingFile));
             } else {
                 showStatus("Not saved. " + FailureMessage.of(failure));
             }
@@ -338,11 +348,16 @@ public final class VaultController {
 
     /** True if nothing would be lost. Otherwise asks, and runs the action if the user agrees. */
     boolean mayClose(Runnable action) {
-        if (!entryFormController.hasChanges()) {
-            return true;
+        if (fileMissing) {
+            ask("The vault file is missing. If you continue, the entries in this window are lost.",
+                    "Lose them and continue", action);
+            return false;
         }
-        ask("You have unsaved changes.", "Discard and continue", action);
-        return false;
+        if (entryFormController.hasChanges()) {
+            ask("You have unsaved changes.", "Discard and continue", action);
+            return false;
+        }
+        return true;
     }
 
     /** Empties the screen. The window closes the session. */

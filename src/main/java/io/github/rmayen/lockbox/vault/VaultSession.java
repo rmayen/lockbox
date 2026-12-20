@@ -5,6 +5,8 @@ import io.github.rmayen.lockbox.crypto.VaultCipher;
 import io.github.rmayen.lockbox.crypto.VaultHeader;
 import io.github.rmayen.lockbox.crypto.VaultKey;
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Arrays;
 
@@ -70,12 +72,29 @@ public final class VaultSession implements AutoCloseable {
      * Saves the given contents. If this throws, the session still holds the last saved contents.
      *
      * @throws VaultChangedException if something else changed the file since it was last read or written
+     * @throws VaultMissingException if the file was moved or deleted
      */
     public synchronized void save(Vault next) throws IOException {
-        if (!VaultFiles.hasBytes(path, lastKnownFile)) {
-            throw new VaultChangedException();
+        try {
+            if (!VaultFiles.hasBytes(path, lastKnownFile)) {
+                throw new VaultChangedException();
+            }
+        } catch (NoSuchFileException e) {
+            throw new VaultMissingException();
         }
         replaceFile(next);
+    }
+
+    /** Writes the file again after it went missing. If one has appeared there since, it is left alone. */
+    public synchronized void restoreMissingFile(Vault next) throws IOException {
+        byte[] file = encrypt(key, next);
+        try {
+            VaultFiles.create(path, file);
+        } catch (FileAlreadyExistsException e) {
+            throw new VaultChangedException();
+        }
+        vault = next;
+        lastKnownFile = file;
     }
 
     /** Saves even if the file changed on disk. Only for when the user has chosen to. */

@@ -61,7 +61,7 @@ The first 48 bytes are not secret, but they are authenticated as additional data
 - **A fresh nonce for every save.** The salt, and so the key, stays the same for the life of a vault. GCM is only safe if a key and nonce are never used together twice, so each save picks a new random nonce.
 - **One message for every failed unlock.** GCM cannot say whether the password was wrong or the file was changed, so the app does not guess.
 - **Saves replace the whole file in one step.** The new version goes to a temporary file in the same folder, is forced to disk, and is then moved over the old one atomically. If the folder cannot do that, the save fails and the old vault stays. Files are created readable only by the owner on systems with POSIX permissions.
-- **Changes on disk are noticed.** If the file is not the one last read or written, the app asks before replacing it.
+- **Changes on disk are noticed.** If the file is not the one last read or written, the app asks before replacing it. If the file is gone, it says so and offers to write it again.
 - **Entries change in memory only after they are saved.** What the list shows is always what is in the file.
 - **The logic does not depend on JavaFX.** The `crypto`, `vault` and `logic` packages can be tested without a window. Key derivation and file work run on one background thread.
 
