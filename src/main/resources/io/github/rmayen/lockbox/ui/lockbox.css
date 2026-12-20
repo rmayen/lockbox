@@ -47,6 +47,10 @@
     -fx-text-fill: -muted;
 }
 
+.text-input {
+    -fx-prompt-text-fill: -muted;
+}
+
 .hint, .caption {
     -fx-font-size: 12px;
 }
