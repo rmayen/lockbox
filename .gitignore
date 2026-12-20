@@ -1,0 +1,11 @@
+target/
+*.lockbox
+*.tmp
+.env
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
