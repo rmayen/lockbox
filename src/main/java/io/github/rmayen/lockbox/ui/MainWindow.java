@@ -145,16 +145,12 @@ final class MainWindow {
     }
 
     /**
-     * For a save that fails after the vault was locked. The message goes to the screen the user is on,
-     * and from the start screen it is carried along to the next vault screen.
+     * For a save that fails after the vault was locked. The single worker reports it before it can open
+     * a vault again, so the start screen is showing. The next vault screen repeats the message.
      */
     void reportLateFailure(String message) {
-        if (vaultScreen != null) {
-            vaultScreen.showError(message);
-        } else {
-            lateFailure = message;
-            startScreen.showError(message);
-        }
+        lateFailure = message;
+        startScreen.showError(message);
     }
 
     private void showStartScreen(StartController controller, String message) {

@@ -56,6 +56,9 @@ class MainWindowTest extends ApplicationTest {
         this.stage = stage;
         window = new MainWindow(stage, clipboard, clock, CHEAP, path);
         window.show();
+        // The tests share one stage, and some of them make it smaller.
+        stage.setWidth(960);
+        stage.setHeight(640);
     }
 
     @AfterEach
@@ -97,8 +100,8 @@ class MainWindowTest extends ApplicationTest {
 
     private MainWindowTest type(String id, String value) {
         clickOn(id);
-        interact(() -> ((TextInputControl) lookup(id).query()).clear());
-        write(value);
+        // Typing letter by letter is slow. The keyboard tests use write() instead.
+        interact(() -> ((TextInputControl) lookup(id).query()).setText(value));
         return this;
     }
 
