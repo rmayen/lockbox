@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane fx:id="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="io.github.rmayen.lockbox.ui.VaultController">
+    <center>
+        <BorderPane fx:id="content">
+            <top>
+                <HBox styleClass="toolbar">
+                    <Label styleClass="app-name" text="lockbox" minWidth="-Infinity"/>
+                    <Label fx:id="fileLabel" styleClass="file-name"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="lockButton" text="Lock" minWidth="-Infinity" onAction="#lock">
+                        <tooltip><Tooltip text="Ctrl+L, or Cmd+L on a Mac"/></tooltip>
+                    </Button>
+                </HBox>
+            </top>
+            <center>
+                <SplitPane dividerPositions="0.32">
+                    <VBox fx:id="sidebar" styleClass="sidebar" minWidth="220" SplitPane.resizableWithParent="false">
+                        <TextField fx:id="searchField" promptText="Search" accessibleText="Search entries"/>
+                        <ListView fx:id="entryList" accessibleText="Entries" VBox.vgrow="ALWAYS">
+                            <placeholder><Label fx:id="listPlaceholder" styleClass="hint"/></placeholder>
+                        </ListView>
+                        <Button fx:id="newButton" styleClass="primary" text="New entry" maxWidth="Infinity"
+                                onAction="#newEntry">
+                            <tooltip><Tooltip text="Ctrl+N, or Cmd+N on a Mac"/></tooltip>
+                        </Button>
+                    </VBox>
+                    <StackPane styleClass="main" minWidth="440">
+                        <Label fx:id="emptyPane" styleClass="hint" text="Select an entry, or add a new one."/>
+                        <ScrollPane fx:id="detailPane" fitToWidth="true" visible="false">
+                            <VBox styleClass="details">
+                                <HBox styleClass="row">
+                                    <Label fx:id="titleLabel" styleClass="heading" wrapText="true" maxWidth="Infinity"
+                                           minHeight="-Infinity" HBox.hgrow="ALWAYS"/>
+                                    <Button fx:id="editButton" text="Edit" minWidth="-Infinity" onAction="#editEntry">
+                                        <tooltip><Tooltip text="Ctrl+E, or Cmd+E on a Mac"/></tooltip>
+                                    </Button>
+                                    <Button fx:id="deleteButton" styleClass="danger" text="Delete" minWidth="-Infinity"
+                                            onAction="#deleteEntry"/>
+                                </HBox>
+                                <VBox styleClass="field">
+                                    <Label styleClass="caption" text="Username"/>
+                                    <HBox styleClass="row">
+                                        <Label fx:id="usernameLabel" wrapText="true" maxWidth="Infinity"
+                                               minHeight="-Infinity" HBox.hgrow="ALWAYS"/>
+                                        <Button fx:id="copyUsernameButton" text="Copy" accessibleText="Copy username"
+                                                minWidth="-Infinity" onAction="#copyUsername"/>
+                                    </HBox>
+                                </VBox>
+                                <VBox styleClass="field">
+                                    <Label styleClass="caption" text="Password"/>
+                                    <HBox styleClass="row">
+                                        <Label fx:id="passwordLabel" styleClass="password" wrapText="true"
+                                               maxWidth="Infinity" minHeight="-Infinity" HBox.hgrow="ALWAYS"/>
+                                        <Button fx:id="showPasswordButton" text="Show" minWidth="-Infinity"
+                                                onAction="#togglePassword"/>
+                                        <Button fx:id="copyPasswordButton" text="Copy" accessibleText="Copy password"
+                                                minWidth="-Infinity" onAction="#copyPassword">
+                                            <tooltip><Tooltip text="Ctrl+Shift+C, or Cmd+Shift+C on a Mac"/></tooltip>
+                                        </Button>
+                                    </HBox>
+                                </VBox>
+                                <VBox styleClass="field">
+                                    <Label styleClass="caption" text="Website"/>
+                                    <Label fx:id="websiteLabel" wrapText="true" minHeight="-Infinity"/>
+                                </VBox>
+                                <VBox styleClass="field">
+                                    <Label styleClass="caption" text="Notes"/>
+                                    <Label fx:id="notesLabel" wrapText="true" minHeight="-Infinity"/>
+                                </VBox>
+                            </VBox>
+                        </ScrollPane>
+                        <fx:include fx:id="entryForm" source="entry-form.fxml" visible="false"/>
+                    </StackPane>
+                </SplitPane>
+            </center>
+        </BorderPane>
+    </center>
+    <bottom>
+        <VBox>
+            <HBox fx:id="promptBar" styleClass="prompt" visible="false" managed="false">
+                <Label fx:id="promptLabel" wrapText="true" maxWidth="Infinity" minHeight="-Infinity"
+                       HBox.hgrow="ALWAYS"/>
+                <Button fx:id="promptYes" styleClass="danger" minWidth="-Infinity"/>
+                <Button fx:id="promptOther" minWidth="-Infinity"/>
+                <Button fx:id="promptCancel" text="Cancel" minWidth="-Infinity"/>
+            </HBox>
+            <HBox styleClass="status">
+                <Label fx:id="statusLabel" wrapText="true" minHeight="-Infinity"/>
+            </HBox>
+        </VBox>
+    </bottom>
+</BorderPane>

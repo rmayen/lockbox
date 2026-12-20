@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane styleClass="start" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="io.github.rmayen.lockbox.ui.StartController">
+    <VBox styleClass="card" maxWidth="460" maxHeight="-Infinity">
+        <Label styleClass="app-name" text="lockbox"/>
+        <VBox fx:id="form" styleClass="fields">
+            <fx:define>
+                <ToggleGroup fx:id="mode"/>
+            </fx:define>
+            <HBox styleClass="row">
+                <RadioButton fx:id="openChoice" text="Open a vault" toggleGroup="$mode" selected="true"/>
+                <RadioButton fx:id="createChoice" text="Create a vault" toggleGroup="$mode"/>
+            </HBox>
+            <VBox styleClass="field">
+                <Label text="Vault file"/>
+                <HBox styleClass="row">
+                    <TextField fx:id="pathField" accessibleText="Vault file" HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="browseButton" text="Browse…" minWidth="-Infinity" onAction="#browse"/>
+                </HBox>
+            </VBox>
+            <VBox styleClass="field">
+                <Label text="Master password"/>
+                <PasswordField fx:id="passwordField" accessibleText="Master password"/>
+            </VBox>
+            <VBox fx:id="repeatBox" styleClass="field">
+                <Label text="Repeat the master password"/>
+                <PasswordField fx:id="repeatField" accessibleText="Repeat the master password"/>
+                <Label styleClass="hint" wrapText="true" minHeight="-Infinity"
+                       text="At least 12 characters. It cannot be recovered if you forget it."/>
+            </VBox>
+            <Button fx:id="submitButton" styleClass="primary" text="Open vault" defaultButton="true"
+                    maxWidth="Infinity" onAction="#submit"/>
+        </VBox>
+        <HBox styleClass="row" minHeight="54">
+            <Label fx:id="message" styleClass="message" wrapText="true" maxWidth="Infinity" minHeight="-Infinity"
+                   HBox.hgrow="ALWAYS"/>
+            <ProgressIndicator fx:id="progress" visible="false" prefWidth="24" prefHeight="24" minWidth="-Infinity"/>
+        </HBox>
+    </VBox>
+</StackPane>

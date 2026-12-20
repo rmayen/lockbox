@@ -1,0 +1,180 @@
+.root {
+    -fx-font-size: 14px;
+    -fx-base: #eef1f4;
+    -fx-background: #ffffff;
+    -fx-accent: #1f6f78;
+    -fx-focus-color: #1f6f78;
+    -fx-faint-focus-color: #1f6f7833;
+    -muted: #5b6670;
+    -line: #d5dbe1;
+    -danger: #a32a2a;
+}
+
+.start {
+    -fx-background-color: #eef1f4;
+    -fx-padding: 24;
+}
+
+.card {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: -line;
+    -fx-border-radius: 10;
+    -fx-padding: 28 32 16 32;
+    -fx-spacing: 18;
+}
+
+.app-name {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f6f78;
+}
+
+.fields, .details {
+    -fx-spacing: 16;
+}
+
+.field {
+    -fx-spacing: 5;
+}
+
+.row {
+    -fx-spacing: 10;
+    -fx-alignment: center-left;
+}
+
+.hint, .file-name, .caption {
+    -fx-text-fill: -muted;
+}
+
+.hint, .caption {
+    -fx-font-size: 12px;
+}
+
+.message:error, .error {
+    -fx-text-fill: -danger;
+}
+
+.button, .toggle-button {
+    -fx-padding: 6 14 6 14;
+}
+
+.primary {
+    -fx-base: #1f6f78;
+    -fx-text-fill: white;
+}
+
+.danger {
+    -fx-text-fill: -danger;
+}
+
+.toolbar {
+    -fx-alignment: center-left;
+    -fx-spacing: 14;
+    -fx-padding: 10 16 10 16;
+    -fx-border-color: transparent transparent -line transparent;
+}
+
+.split-pane {
+    -fx-padding: 0;
+    -fx-background-insets: 0;
+}
+
+.sidebar {
+    -fx-background-color: #f6f8f9;
+    -fx-padding: 12;
+    -fx-spacing: 10;
+}
+
+.list-view {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.list-cell {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-padding: 8 10 8 10;
+}
+
+.list-cell:filled:hover {
+    -fx-background-color: #e6ebef;
+}
+
+.list-cell:filled:selected {
+    -fx-background-color: #d3e6e8;
+}
+
+/* A ring shows that the arrow keys will move the selection. */
+.list-view:focused .list-cell:filled:selected {
+    -fx-background-color: #1f6f78, #d3e6e8;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 6, 4;
+}
+
+.list-cell .cell-title {
+    -fx-font-weight: bold;
+    -fx-text-fill: #1c2429;
+}
+
+.list-cell .cell-username {
+    -fx-font-size: 12px;
+    -fx-text-fill: -muted;
+}
+
+.main, .entry-form {
+    -fx-background-color: white;
+}
+
+.main > .scroll-pane, .entry-form > .scroll-pane {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.details {
+    -fx-padding: 20 24 20 24;
+}
+
+.heading {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.password {
+    -fx-font-family: "Monospaced";
+}
+
+.generator {
+    -fx-background-color: #f6f8f9;
+    -fx-background-radius: 8;
+    -fx-padding: 12;
+    -fx-spacing: 12;
+}
+
+.form-buttons {
+    -fx-alignment: center-left;
+    -fx-spacing: 10;
+    -fx-padding: 12 24 12 24;
+    -fx-border-color: -line transparent transparent transparent;
+}
+
+.prompt {
+    -fx-alignment: center-left;
+    -fx-spacing: 10;
+    -fx-padding: 10 16 10 16;
+    -fx-background-color: #fdf3dc;
+    -fx-border-color: #e4cf97 transparent transparent transparent;
+}
+
+.status {
+    -fx-padding: 6 16 6 16;
+    -fx-background-color: #f6f8f9;
+    -fx-border-color: -line transparent transparent transparent;
+}
+
+.status .label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -muted;
+}

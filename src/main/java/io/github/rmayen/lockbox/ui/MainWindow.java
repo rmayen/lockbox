@@ -1,0 +1,153 @@
+package io.github.rmayen.lockbox.ui;
+
+import io.github.rmayen.lockbox.crypto.KdfSettings;
+import io.github.rmayen.lockbox.logic.AutoLock;
+import io.github.rmayen.lockbox.logic.ClipboardGuard;
+import io.github.rmayen.lockbox.logic.TextClipboard;
+import io.github.rmayen.lockbox.vault.VaultSession;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.input.InputEvent;
+import javafx.stage.Stage;
+
+/** Owns the window, switches between the start and vault screens, and runs the lock and clipboard timers. */
+final class MainWindow {
+
+    static final Duration LOCK_AFTER = Duration.ofMinutes(5);
+    static final Duration CLEAR_CLIPBOARD_AFTER = Duration.ofSeconds(20);
+
+    private final Stage stage;
+    private final Scene scene;
+    private final KdfSettings kdf;
+    private final AutoLock autoLock;
+    private final ClipboardGuard clipboard;
+    private final BackgroundTasks tasks = new BackgroundTasks();
+    private final Timeline timer;
+
+    private Path vaultPath;
+    private StartController startScreen;
+    private VaultController vaultScreen;
+    private VaultSession session;
+
+    MainWindow(Stage stage, TextClipboard clipboard, Clock clock, KdfSettings kdf, Path suggestedPath) {
+        this.stage = stage;
+        this.kdf = kdf;
+        this.vaultPath = suggestedPath;
+        this.autoLock = new AutoLock(clock, LOCK_AFTER);
+        this.clipboard = new ClipboardGuard(clipboard, clock, CLEAR_CLIPBOARD_AFTER);
+
+        FXMLLoader loader = loader("start.fxml");
+        scene = new Scene(load(loader), 960, 640);
+        scene.getStylesheets().add(MainWindow.class.getResource("lockbox.css").toExternalForm());
+        showStartScreen(loader.getController(), "");
+        scene.addEventFilter(InputEvent.ANY, this::onInput);
+
+        timer = new Timeline(new KeyFrame(javafx.util.Duration.seconds(1), event -> tick()));
+        timer.setCycleCount(Animation.INDEFINITE);
+    }
+
+    void show() {
+        stage.setTitle("lockbox");
+        stage.setMinWidth(760);
+        stage.setMinHeight(540);
+        stage.setScene(scene);
+        stage.setOnCloseRequest(event -> {
+            if (vaultScreen != null && !vaultScreen.mayClose(stage::close)) {
+                event.consume();
+            }
+        });
+        stage.show();
+        timer.play();
+    }
+
+    /** Called every second. */
+    void tick() {
+        if (clipboard.clearIfDue() && vaultScreen != null) {
+            vaultScreen.showStatus("Clipboard cleared.");
+        }
+        lockIfIdle();
+    }
+
+    private void onInput(InputEvent event) {
+        // Checked first, so that waking the computer locks the vault instead of counting as activity.
+        if (lockIfIdle()) {
+            event.consume();
+        } else {
+            autoLock.activity();
+        }
+    }
+
+    private boolean lockIfIdle() {
+        if (vaultScreen == null || !autoLock.isDue()) {
+            return false;
+        }
+        lock("Locked after " + LOCK_AFTER.toMinutes() + " minutes without activity.");
+        return true;
+    }
+
+    void openVault(VaultSession opened) {
+        session = opened;
+        vaultPath = opened.path();
+        autoLock.activity();
+        FXMLLoader loader = loader("vault.fxml");
+        scene.setRoot(load(loader));
+        startScreen = null;
+        vaultScreen = loader.getController();
+        vaultScreen.init(this, opened, tasks, clipboard);
+    }
+
+    void lock(String message) {
+        VaultSession closing = session;
+        vaultScreen.clear();
+        vaultScreen = null;
+        session = null;
+        tasks.run(closing::close);
+
+        FXMLLoader loader = loader("start.fxml");
+        scene.setRoot(load(loader));
+        showStartScreen(loader.getController(), message);
+    }
+
+    /** For a save that fails after the vault was locked, when the vault screen is already gone. */
+    void reportLateFailure(String message) {
+        if (startScreen != null) {
+            startScreen.showError(message);
+        }
+    }
+
+    private void showStartScreen(StartController controller, String message) {
+        startScreen = controller;
+        controller.init(this, tasks, kdf, vaultPath, message);
+    }
+
+    /** Ends everything when the app exits. */
+    void close() {
+        timer.stop();
+        clipboard.clearNow();
+        if (session != null) {
+            tasks.run(session::close);
+        }
+        tasks.close();
+    }
+
+    private static FXMLLoader loader(String name) {
+        return new FXMLLoader(MainWindow.class.getResource(name));
+    }
+
+    private static Parent load(FXMLLoader loader) {
+        try {
+            return loader.load();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

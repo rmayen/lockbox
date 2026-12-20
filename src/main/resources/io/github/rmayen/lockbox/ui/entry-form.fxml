@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane fx:id="root" styleClass="entry-form" xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.rmayen.lockbox.ui.EntryFormController">
+    <center>
+        <ScrollPane fitToWidth="true">
+            <VBox styleClass="details">
+                <Label fx:id="heading" styleClass="heading"/>
+                <VBox styleClass="field">
+                    <Label styleClass="caption" text="Title"/>
+                    <TextField fx:id="titleField" accessibleText="Title"/>
+                </VBox>
+                <VBox styleClass="field">
+                    <Label styleClass="caption" text="Username"/>
+                    <TextField fx:id="usernameField" accessibleText="Username"/>
+                </VBox>
+                <VBox styleClass="field">
+                    <Label styleClass="caption" text="Password"/>
+                    <HBox styleClass="row">
+                        <StackPane HBox.hgrow="ALWAYS">
+                            <PasswordField fx:id="hiddenPassword" accessibleText="Password"/>
+                            <TextField fx:id="shownPassword" styleClass="password" accessibleText="Password"/>
+                        </StackPane>
+                        <ToggleButton fx:id="showPassword" minWidth="-Infinity"/>
+                        <ToggleButton fx:id="showGenerator" text="Generator" minWidth="-Infinity"/>
+                    </HBox>
+                </VBox>
+                <VBox fx:id="generator" styleClass="generator">
+                    <HBox styleClass="row">
+                        <Label fx:id="lengthLabel" minWidth="95"/>
+                        <Slider fx:id="lengthSlider" blockIncrement="1" accessibleText="Password length"
+                                HBox.hgrow="ALWAYS"/>
+                    </HBox>
+                    <FlowPane hgap="16" vgap="8">
+                        <CheckBox fx:id="lowercase" text="a-z" selected="true"/>
+                        <CheckBox fx:id="uppercase" text="A-Z" selected="true"/>
+                        <CheckBox fx:id="digits" text="0-9" selected="true"/>
+                        <CheckBox fx:id="symbols" text="Symbols" selected="true"/>
+                    </FlowPane>
+                    <Button fx:id="generateButton" text="Generate password" onAction="#generate"/>
+                </VBox>
+                <VBox styleClass="field">
+                    <Label styleClass="caption" text="Website"/>
+                    <TextField fx:id="websiteField" accessibleText="Website"/>
+                </VBox>
+                <VBox styleClass="field">
+                    <Label styleClass="caption" text="Notes"/>
+                    <TextArea fx:id="notesArea" prefRowCount="4" wrapText="true" accessibleText="Notes"/>
+                </VBox>
+            </VBox>
+        </ScrollPane>
+    </center>
+    <bottom>
+        <HBox styleClass="form-buttons">
+            <Label fx:id="problem" styleClass="error" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+            <Button fx:id="cancelButton" text="Cancel" minWidth="-Infinity" onAction="#cancel"/>
+            <Button fx:id="saveButton" styleClass="primary" text="Save" defaultButton="true" minWidth="-Infinity"
+                    onAction="#save"/>
+        </HBox>
+    </bottom>
+</BorderPane>
