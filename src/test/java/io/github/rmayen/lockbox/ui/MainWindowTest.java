@@ -525,4 +525,20 @@ class MainWindowTest extends ApplicationTest {
         waitUntil(() -> visible("#entryList"));
         assertTrue(text("#statusLabel").startsWith("Your last change was not saved."));
     }
+
+    @Test
+    void lockingClearsACopiedPasswordButNothingElse() {
+        createVault();
+        addEntry("Mail", "sam", "first-password");
+        clickOn("#copyPasswordButton");
+        clickOn("#lockButton");
+        assertNull(clipboard.read());
+
+        unlock();
+        clickOn("Mail");
+        clickOn("#copyPasswordButton");
+        clipboard.write("shopping list");
+        clickOn("#lockButton");
+        assertEquals("shopping list", clipboard.read());
+    }
 }

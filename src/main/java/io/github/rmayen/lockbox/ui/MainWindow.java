@@ -131,6 +131,7 @@ final class MainWindow {
     }
 
     void lock(String message) {
+        clipboard.clearNow();
         VaultSession closing = session;
         vaultScreen.clear();
         vaultScreen = null;

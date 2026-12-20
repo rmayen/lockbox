@@ -12,7 +12,7 @@ This is a learning project. It has had no independent security review and should
 - Adds, edits, deletes and searches entries with a title, username, password, website and notes. Search does not look at passwords.
 - Generates random passwords with a chosen length and kinds of characters.
 - Hides passwords until you ask to see them.
-- Clears a copied username or password from the clipboard after 20 seconds, unless something else was copied since.
+- Clears a copied username or password from the clipboard after 20 seconds, or when the vault locks or the app closes, unless something else was copied since.
 - Locks after 5 minutes without activity. Text in an unsaved form is lost when that happens.
 
 Shortcuts, with Cmd on a Mac and Ctrl elsewhere: F search, N new entry, E edit, S save, L lock, Shift+C copy password. Down moves from the search box to the list, and Escape cancels.
