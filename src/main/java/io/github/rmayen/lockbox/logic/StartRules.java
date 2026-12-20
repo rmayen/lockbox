@@ -18,6 +18,9 @@ public final class StartRules {
         if (password.isEmpty()) {
             return Optional.of("Enter the master password.");
         }
+        if (!TextRules.canBeStored(password)) {
+            return Optional.of("The master password contains a broken character. Type it again.");
+        }
         if (creating && password.length() < MIN_PASSWORD_LENGTH) {
             return Optional.of("Use at least " + MIN_PASSWORD_LENGTH + " characters for the master password.");
         }

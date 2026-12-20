@@ -21,4 +21,11 @@ class StartRulesTest {
         assertTrue(StartRules.problem(true, "a.lockbox", "twelve chars", "twelve charz").isPresent());
         assertEquals(Optional.empty(), StartRules.problem(true, "a.lockbox", "twelve chars", "twelve chars"));
     }
+
+    @Test
+    void refusesHalfOfASurrogatePair() {
+        String broken = "twelve chars" + (char) 0xD83D;
+        assertTrue(StartRules.problem(true, "a.lockbox", broken, broken).isPresent());
+        assertEquals(Optional.empty(), StartRules.problem(true, "a.lockbox", "twelve chars 🔑", "twelve chars 🔑"));
+    }
 }

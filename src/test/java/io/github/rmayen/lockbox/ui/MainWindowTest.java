@@ -551,4 +551,15 @@ class MainWindowTest extends ApplicationTest {
         waitUntil(() -> Thread.getAllStackTraces().keySet().stream()
                 .noneMatch(thread -> thread.getName().startsWith("lockbox-")));
     }
+
+    @Test
+    void aBrokenCharacterIsRefusedInsteadOfSavedAsAQuestionMark() throws Exception {
+        createVault();
+        clickOn("#newButton");
+        type("#titleField", "Mail");
+        interact(() -> lookup("#notesArea").queryTextInputControl().setText("half " + (char) 0xD83D));
+        clickOn("#saveButton");
+        assertTrue(text("#problem").contains("broken character"));
+        assertEquals(0, onDisk().entries().size());
+    }
 }

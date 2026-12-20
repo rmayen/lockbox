@@ -2,6 +2,7 @@ package io.github.rmayen.lockbox.ui;
 
 import io.github.rmayen.lockbox.logic.GeneratorOptions;
 import io.github.rmayen.lockbox.logic.PasswordGenerator;
+import io.github.rmayen.lockbox.logic.TextRules;
 import io.github.rmayen.lockbox.vault.Entry;
 import java.util.function.Consumer;
 import javafx.fxml.FXML;
@@ -99,6 +100,12 @@ public final class EntryFormController {
         if (entry.title().isEmpty()) {
             problem.setText("Give the entry a title.");
             titleField.requestFocus();
+            return;
+        }
+        String text = String.join("", entry.title(), entry.username(), entry.password(), entry.website(),
+                entry.notes());
+        if (!TextRules.canBeStored(text)) {
+            problem.setText("The entry contains a broken character. Type that text again.");
             return;
         }
         problem.setText("");
