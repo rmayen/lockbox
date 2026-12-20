@@ -83,6 +83,8 @@ public final class VaultController {
         root.addEventFilter(KeyEvent.KEY_PRESSED, this::onKey);
 
         refreshList(null);
+        // The split pane adds its contents when styles are applied. Until then the box cannot take focus.
+        root.applyCss();
         searchField.requestFocus();
     }
 

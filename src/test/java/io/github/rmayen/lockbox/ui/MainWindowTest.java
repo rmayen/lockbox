@@ -395,4 +395,17 @@ class MainWindowTest extends ApplicationTest {
         waitForStatus("Deleted.");
         assertEquals(0, onDisk().entries().size());
     }
+
+    @Test
+    void theSearchBoxHasFocusAfterUnlocking() {
+        createVault();
+        addEntry("Mail", "sam", "first-password");
+        addEntry("Bank", "sam", "second-password");
+        clickOn("#lockButton");
+        unlock();
+        write("mail");
+        assertEquals("mail", text("#searchField"));
+        push(KeyCode.DOWN);
+        assertEquals("Mail", text("#titleLabel"));
+    }
 }
