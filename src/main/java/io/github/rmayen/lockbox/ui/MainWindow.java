@@ -10,9 +10,10 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
-import javafx.animation.Animation;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -38,7 +39,9 @@ final class MainWindow {
     private final AutoLock autoLock;
     private final ClipboardGuard clipboard;
     final BackgroundTasks tasks = new BackgroundTasks();
-    private final Timeline timer;
+    // Not a JavaFX Timeline: that follows the display's frames, which may stop while the screen is off.
+    private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(
+            job -> new Thread(job, "lockbox-timer"));
 
     private Path vaultPath;
     private StartController startScreen;
@@ -59,8 +62,6 @@ final class MainWindow {
         showStartScreen(loader.getController(), "");
         scene.addEventFilter(InputEvent.ANY, this::onInput);
 
-        timer = new Timeline(new KeyFrame(javafx.util.Duration.seconds(1), event -> tick()));
-        timer.setCycleCount(Animation.INDEFINITE);
     }
 
     void show() {
@@ -74,7 +75,7 @@ final class MainWindow {
             }
         });
         stage.show();
-        timer.play();
+        timer.scheduleWithFixedDelay(() -> Platform.runLater(this::tick), 1, 1, TimeUnit.SECONDS);
     }
 
     /** Called every second. */
@@ -163,10 +164,11 @@ final class MainWindow {
 
     /** Ends everything when the app exits. */
     void close() {
-        timer.stop();
+        timer.shutdownNow();
         clipboard.clearNow();
         if (session != null) {
             tasks.run(session::close);
+            session = null;
         }
         tasks.close();
     }

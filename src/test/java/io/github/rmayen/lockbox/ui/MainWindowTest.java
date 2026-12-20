@@ -541,4 +541,14 @@ class MainWindowTest extends ApplicationTest {
         clickOn("#lockButton");
         assertEquals("shopping list", clipboard.read());
     }
+
+    @Test
+    void theTimerLocksByItselfAndStopsOnExit() {
+        createVault();
+        clock.advance(Duration.ofMinutes(5));
+        waitUntil(() -> visible("#passwordField"));
+        interact(window::close);
+        waitUntil(() -> Thread.getAllStackTraces().keySet().stream()
+                .noneMatch(thread -> thread.getName().startsWith("lockbox-")));
+    }
 }
