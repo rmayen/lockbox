@@ -68,7 +68,10 @@ public final class VaultController {
     private ClipboardGuard clipboard;
     private Vault vault = Vault.empty();
     private boolean passwordShown;
+    private boolean saving;
     private boolean fileMissing;
+    private Runnable closeAfterSave;
+    private Node focusBefore;
     private boolean closed;
 
     void init(MainWindow window, VaultSession session, BackgroundTasks tasks, ClipboardGuard clipboard) {
@@ -100,14 +103,14 @@ public final class VaultController {
     /** Returns whether the key was a shortcut that applies right now. */
     private boolean handleKey(KeyEvent event) {
         boolean escape = event.getCode() == KeyCode.ESCAPE;
+        if (LOCK.match(event)) {
+            return press(this::lock);
+        }
         if (promptBar.isVisible()) {
             return escape && press(promptCancel::fire);
         }
         if (content.isDisabled()) {
             return false;
-        }
-        if (LOCK.match(event)) {
-            return press(this::lock);
         }
         if (entryForm.isVisible()) {
             return (SAVE.match(event) && press(entryFormController::save))
@@ -262,37 +265,66 @@ public final class VaultController {
 
     /** Writes the new contents first and shows them only once they are safely on disk. */
     private void commit(Vault next, UUID select, String done, Save save) {
-        content.setDisable(true);
+        saving = true;
+        updateContent();
         tasks.run(() -> {
             save.write(next);
             return next;
         }, saved -> {
             if (!closed) {
-                content.setDisable(false);
+                saving = false;
+                updateContent();
                 fileMissing = false;
                 showSaved(saved, select, done);
+                resumeClosing();
             }
         }, failure -> {
             if (closed) {
                 window.reportLateFailure("Your last change was not saved. " + FailureMessage.of(failure));
                 return;
             }
-            content.setDisable(false);
+            saving = false;
+            updateContent();
             if (failure instanceof VaultChangedException) {
+                closeAfterSave = null;
                 showStatus("Not saved.");
                 ask("The vault file changed on disk since you opened it.",
                         "Replace it with my version", () -> commit(next, select, done, session::saveOverChangedFile));
                 offerOther("Lock and keep the file",
                         () -> window.lock("Locked. Open the vault again to see the file on disk."));
             } else if (failure instanceof VaultMissingException) {
+                closeAfterSave = null;
                 fileMissing = true;
                 showStatus("Not saved.");
                 ask("The vault file was moved or deleted. The entries now exist only in this window.",
                         "Write the file again", () -> commit(next, select, done, session::restoreMissingFile));
             } else {
                 showStatus("Not saved. " + FailureMessage.of(failure));
+                resumeClosing();
             }
         });
+    }
+
+    /** Continues a lock or close that was asked for during the save. */
+    private void resumeClosing() {
+        Runnable action = closeAfterSave;
+        closeAfterSave = null;
+        if (action != null && mayClose(action)) {
+            action.run();
+        }
+    }
+
+    /** The screen cannot be used during a save or a question. Afterwards the focus goes back to where it was. */
+    private void updateContent() {
+        boolean disable = saving || promptBar.isVisible();
+        if (disable && !content.isDisabled()) {
+            focusBefore = root.getScene().getFocusOwner();
+        }
+        content.setDisable(disable);
+        if (!disable && focusBefore != null) {
+            focusBefore.requestFocus();
+            focusBefore = null;
+        }
     }
 
     private void showSaved(Vault saved, UUID select, String done) {
@@ -316,7 +348,7 @@ public final class VaultController {
         promptCancel.setOnAction(event -> answer(() -> { }));
         show(promptOther, false);
         show(promptBar, true);
-        content.setDisable(true);
+        updateContent();
         promptCancel.requestFocus();
     }
 
@@ -328,7 +360,7 @@ public final class VaultController {
 
     private void answer(Runnable action) {
         show(promptBar, false);
-        content.setDisable(false);
+        updateContent();
         action.run();
     }
 
@@ -346,8 +378,15 @@ public final class VaultController {
         }
     }
 
-    /** True if nothing would be lost. Otherwise asks, and runs the action if the user agrees. */
+    /**
+     * True if nothing would be lost. Otherwise asks, and runs the action if the user agrees. During a
+     * save it waits, because only the result of the save tells whether there is anything to ask.
+     */
     boolean mayClose(Runnable action) {
+        if (saving) {
+            closeAfterSave = action;
+            return false;
+        }
         if (fileMissing) {
             ask("The vault file is missing. If you continue, the entries in this window are lost.",
                     "Lose them and continue", action);

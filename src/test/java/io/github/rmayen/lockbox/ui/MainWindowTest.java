@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
@@ -26,6 +27,7 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -126,6 +128,23 @@ class MainWindowTest extends ApplicationTest {
         type("#hiddenPassword", password);
         clickOn("#saveButton");
         waitForStatus("Saved.");
+    }
+
+    /** Keeps the worker busy until the latch is opened, so that a save stays in progress. */
+    private CountDownLatch holdWorker() {
+        CountDownLatch release = new CountDownLatch(1);
+        window.tasks.run(() -> release.await(30, TimeUnit.SECONDS), done -> { }, failure -> { });
+        return release;
+    }
+
+    private void askToCloseWindow() {
+        interact(() -> stage.fireEvent(new WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST)));
+    }
+
+    private void changeFileElsewhere() throws IOException {
+        try (VaultSession other = VaultSession.open(path, PASSWORD.toCharArray())) {
+            other.save(Vault.empty().with(new Entry(UUID.randomUUID(), "Theirs", "", "", "", "")));
+        }
     }
 
     private void addEntryWithoutWaiting(String title) {
@@ -437,5 +456,58 @@ class MainWindowTest extends ApplicationTest {
         assertEquals(2, onDisk().entries().size());
         clickOn("#lockButton");
         assertTrue(visible("#passwordField"));
+    }
+
+    @Test
+    void closingDuringASaveWaitsForItAndThenCloses() throws Exception {
+        createVault();
+        CountDownLatch release = holdWorker();
+        addEntryWithoutWaiting("Mail");
+        askToCloseWindow();
+        assertFalse(visible("#promptBar"));
+        assertTrue(lookup("#titleField").query().isDisabled());
+        assertTrue(stage.isShowing());
+        release.countDown();
+        waitUntil(() -> !stage.isShowing());
+        assertEquals("Mail", onDisk().entries().getFirst().title());
+    }
+
+    @Test
+    void lockingDuringASaveThatFailsKeepsTheFormAndTheShortcuts() throws Exception {
+        createVault();
+        changeFileElsewhere();
+        CountDownLatch release = holdWorker();
+        addEntryWithoutWaiting("Mine");
+        push(KeyCode.SHORTCUT, KeyCode.L);
+        assertFalse(visible("#promptBar"));
+        release.countDown();
+        waitUntil(() -> visible("#promptBar"));
+        assertTrue(text("#promptLabel").contains("changed on disk"));
+        push(KeyCode.ESCAPE);
+        assertFalse(visible("#promptBar"));
+        assertEquals("Mine", text("#titleField"));
+        clickOn("#titleField");
+        push(KeyCode.ESCAPE);
+        assertEquals("Discard your changes?", text("#promptLabel"));
+    }
+
+    @Test
+    void theLockShortcutWorksWhileAQuestionIsOpen() {
+        createVault();
+        addEntry("Mail", "sam", "first-password");
+        clickOn("#editButton");
+        type("#titleField", "Changed").push(KeyCode.ESCAPE);
+        push(KeyCode.SHORTCUT, KeyCode.L);
+        assertEquals("You have unsaved changes.", text("#promptLabel"));
+        clickOn("#promptYes");
+        assertTrue(visible("#passwordField"));
+
+        unlock();
+        clickOn("Mail");
+        clickOn("#deleteButton");
+        push(KeyCode.SHORTCUT, KeyCode.L);
+        assertTrue(visible("#passwordField"));
+        unlock();
+        assertEquals(1, listSize());
     }
 }

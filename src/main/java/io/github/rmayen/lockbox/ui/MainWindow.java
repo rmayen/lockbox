@@ -37,7 +37,7 @@ final class MainWindow {
     private final KdfSettings kdf;
     private final AutoLock autoLock;
     private final ClipboardGuard clipboard;
-    private final BackgroundTasks tasks = new BackgroundTasks();
+    final BackgroundTasks tasks = new BackgroundTasks();
     private final Timeline timer;
 
     private Path vaultPath;
