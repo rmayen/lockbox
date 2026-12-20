@@ -25,7 +25,7 @@ You need JDK 21 or newer. The Maven wrapper downloads everything else.
 ./mvnw javafx:run
 ```
 
-On recent JDKs, JavaFX 21 prints warnings about native access and `sun.misc.Unsafe`. They are harmless for now.
+On recent JDKs, JavaFX 21 prints warnings about native access and `sun.misc.Unsafe`. The app still works.
 
 ## Test
 
