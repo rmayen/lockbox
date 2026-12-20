@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      # JavaFX needs Pango and a font to lay out text, even when it draws into memory.
+      - run: sudo apt-get update && sudo apt-get install -y libpangoft2-1.0-0 fonts-dejavu-core
+      # The interface tests need no display. See the surefire settings in pom.xml.
+      - run: ./mvnw -B -ntp verify

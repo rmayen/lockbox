@@ -84,6 +84,7 @@
                         <testfx.robot>glass</testfx.robot>
                         <testfx.headless>true</testfx.headless>
                         <testfx.robot.write_sleep>0</testfx.robot.write_sleep>
+                        <testfx.robot.move_max_count>1</testfx.robot.move_max_count>
                         <java.awt.headless>true</java.awt.headless>
                     </systemPropertyVariables>
                 </configuration>
